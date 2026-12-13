@@ -1,0 +1,126 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: shops
+// Document ID: {shopId} (auto-generated or slug-based ID)
+// Fields:
+//   - name: string (required, 1..120 chars) - Shop display name
+//   - slug: string (required, 1..100 chars, ^[a-z0-9]+(-[a-z0-9]+)*$) - URL slug
+//   - active: bool (required) - Whether the shop profile is publicly visible
+//   - links: map (required, allowed keys: googleReview, whatsapp, instagram, website; each is either a string <= 1000 chars or a map with optional label <= 60, url <= 1000, number <= 30)
+//   - logoUrl: string (optional, <= 1000 chars) - Shop logo URL
+//   - tagline: string (optional, <= 200 chars) - Short shop tagline
+//   - address: string (optional, <= 300 chars) - Physical address
+//   - accent: string (optional, <= 20 chars) - Accent color value
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create and update)
+//
+// All other collections (e.g., products) are locked down by default deny.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Single Admin Allowlist: strictly matched by Firebase Auth UID
+    function isAdmin() {
+      return isAuthenticated() &&
+             request.auth.uid == 'dtDThVxOWjYxaQ2L4v4aZZQ81fj1';
+    }
+
+    // Validate an optional string field inside a map if present
+    function validOptionalString(mapData, field, maxLen) {
+      return !(field in mapData) ||
+             (mapData[field] is string && mapData[field].size() <= maxLen);
+    }
+
+    // Validate a single link entry (either a string <= 1000 chars or a structured map)
+    function validShopLinkEntry(links, field) {
+      return !(field in links) ||
+             (links[field] is string && links[field].size() <= 1000) ||
+             (links[field] is map &&
+              links[field].keys().hasOnly(['label', 'url', 'number']) &&
+              validOptionalString(links[field], 'label', 60) &&
+              validOptionalString(links[field], 'url', 1000) &&
+              validOptionalString(links[field], 'number', 30));
+    }
+
+    // Validate the nested links map on a shop document
+    function validShopLinks(links) {
+      return links is map &&
+             links.keys().hasOnly(['googleReview', 'whatsapp', 'instagram', 'website']) &&
+             validShopLinkEntry(links, 'googleReview') &&
+             validShopLinkEntry(links, 'whatsapp') &&
+             validShopLinkEntry(links, 'instagram') &&
+             validShopLinkEntry(links, 'website');
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function validShopData(data) {
+      return data.keys().hasAll(['name', 'slug', 'active', 'links', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'name', 'slug', 'logoUrl', 'tagline', 'links',
+               'address', 'accent', 'active', 'createdAt', 'updatedAt'
+             ]) &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
+             data.slug is string &&
+             data.slug.size() >= 1 &&
+             data.slug.size() <= 100 &&
+             data.slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$') &&
+             data.active is bool &&
+             validShopLinks(data.links) &&
+             validOptionalString(data, 'logoUrl', 1000) &&
+             validOptionalString(data, 'tagline', 200) &&
+             validOptionalString(data, 'address', 300) &&
+             validOptionalString(data, 'accent', 20) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /shops/{shopId} {
+      // Public visitors can only read active shop profiles; admin can read all
+      allow read: if isAdmin() || resource.data.active == true;
+
+      // Only admin can create, with full schema validation and server timestamps
+      allow create: if isAdmin() &&
+                       validShopData(request.resource.data) &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+
+      // Only admin can update, preserving createdAt and updating updatedAt to request.time
+      allow update: if isAdmin() &&
+                       validShopData(request.resource.data) &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       request.resource.data.updatedAt == request.time;
+
+      // Only admin can delete
+      allow delete: if isAdmin();
+    }
+
+    // Default deny for all other collections and documents (e.g., products)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
