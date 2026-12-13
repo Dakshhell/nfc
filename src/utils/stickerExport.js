@@ -9,16 +9,16 @@ export async function toDataUrlSafe(url) {
   if (url.startsWith('data:')) return url;
   try {
     const res = await fetch(url, { mode: 'cors' });
-    if (!res.ok) return url;
+    if (!res.ok) return '';
     const blob = await res.blob();
     return await new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : url);
-      reader.onerror = () => resolve(url);
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
       reader.readAsDataURL(blob);
     });
   } catch {
-    return url;
+    return '';
   }
 }
 
@@ -42,7 +42,11 @@ export async function renderSvgToCanvas(svgElement, sizeId = '4x6') {
     const href = imgEl.getAttribute('href') || imgEl.getAttribute('xlink:href');
     if (href && !href.startsWith('data:')) {
       const dataUri = await toDataUrlSafe(href);
-      imgEl.setAttribute('href', dataUri);
+      if (dataUri) {
+        imgEl.setAttribute('href', dataUri);
+      } else {
+        imgEl.remove();
+      }
     }
   }
 

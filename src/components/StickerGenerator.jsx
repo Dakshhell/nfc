@@ -25,15 +25,21 @@ import {
 import { exportAndSaveSticker } from '../utils/stickerExport';
 import { saveGeneratedDesign } from '../services/shopService';
 
+function extractLinkUrl(raw) {
+  if (!raw) return '';
+  if (typeof raw === 'string') return raw;
+  return raw.url || '';
+}
+
 function resolveInitialType(shop, preferredType) {
   if (preferredType && STICKER_TYPES.some((t) => t.id === preferredType)) return preferredType;
   if (Array.isArray(shop?.selectedStickerTypes) && shop.selectedStickerTypes.length > 0) {
     return shop.selectedStickerTypes[0];
   }
-  if (shop?.links?.googleReview?.url) return 'googleReview';
-  if (shop?.links?.instagram?.url) return 'instagram';
-  if (shop?.links?.whatsapp?.number || shop?.links?.whatsapp?.url) return 'whatsapp';
-  if (shop?.links?.custom?.url) return 'custom';
+  if (extractLinkUrl(shop?.links?.googleReview)) return 'googleReview';
+  if (extractLinkUrl(shop?.links?.instagram)) return 'instagram';
+  if (shop?.links?.whatsapp?.number || extractLinkUrl(shop?.links?.whatsapp)) return 'whatsapp';
+  if (extractLinkUrl(shop?.links?.custom)) return 'custom';
   return 'googleReview';
 }
 
@@ -66,15 +72,15 @@ export default function StickerGenerator({
   const [slug, setSlug] = useState(selectedShop?.slug || 'our-shop');
 
   const [googleReviewUrl, setGoogleReviewUrl] = useState(
-    selectedShop?.links?.googleReview?.url || ''
+    extractLinkUrl(selectedShop?.links?.googleReview)
   );
-  const [instagramUrl, setInstagramUrl] = useState(selectedShop?.links?.instagram?.url || '');
+  const [instagramUrl, setInstagramUrl] = useState(extractLinkUrl(selectedShop?.links?.instagram));
   const [whatsappInput, setWhatsappInput] = useState(
     selectedShop?.links?.whatsapp?.number ||
-      extractWhatsappDigitsFromUrl(selectedShop?.links?.whatsapp?.url) ||
+      extractWhatsappDigitsFromUrl(extractLinkUrl(selectedShop?.links?.whatsapp)) ||
       ''
   );
-  const [customUrl, setCustomUrl] = useState(selectedShop?.links?.custom?.url || '');
+  const [customUrl, setCustomUrl] = useState(extractLinkUrl(selectedShop?.links?.custom));
   const [customHeading, setCustomHeading] = useState(
     selectedShop?.links?.custom?.label || 'Scan & Connect With Us'
   );
@@ -87,6 +93,13 @@ export default function StickerGenerator({
 
   const [exportingFormat, setExportingFormat] = useState('');
 
+  // Auto-select first shop if none selected yet
+  useEffect(() => {
+    if (!selectedShopId && shops.length > 0) {
+      onSelectShop?.(shops[0].id);
+    }
+  }, [selectedShopId, shops, onSelectShop]);
+
   // Sync editor fields when user switches customer or template
   useEffect(() => {
     if (!selectedShop) return;
@@ -94,14 +107,14 @@ export default function StickerGenerator({
     setOwnerName(selectedShop.ownerName || '');
     setLogoUrl(selectedShop.logoUrl || '');
     setSlug(selectedShop.slug || 'our-shop');
-    setGoogleReviewUrl(selectedShop.links?.googleReview?.url || '');
-    setInstagramUrl(selectedShop.links?.instagram?.url || '');
+    setGoogleReviewUrl(extractLinkUrl(selectedShop.links?.googleReview));
+    setInstagramUrl(extractLinkUrl(selectedShop.links?.instagram));
     setWhatsappInput(
       selectedShop.links?.whatsapp?.number ||
-        extractWhatsappDigitsFromUrl(selectedShop.links?.whatsapp?.url) ||
+        extractWhatsappDigitsFromUrl(extractLinkUrl(selectedShop.links?.whatsapp)) ||
         ''
     );
-    setCustomUrl(selectedShop.links?.custom?.url || '');
+    setCustomUrl(extractLinkUrl(selectedShop.links?.custom));
     setCustomHeading(selectedShop.links?.custom?.label || 'Scan & Connect With Us');
     setCustomDescription(
       selectedShop.links?.custom?.description || 'Tap or scan to open our link'
