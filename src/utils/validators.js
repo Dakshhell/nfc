@@ -1,4 +1,30 @@
-export const DEFAULT_ACCENT = '#B6F36B';
+export const DEFAULT_ACCENT = '#D4AF37';
+
+export const STICKER_TYPES = [
+  { id: 'googleReview', label: 'Google Review', shortLabel: 'Google Review' },
+  { id: 'instagram', label: 'Instagram', shortLabel: 'Instagram' },
+  { id: 'whatsapp', label: 'WhatsApp', shortLabel: 'WhatsApp' },
+  { id: 'combined', label: 'Combined Multi-Channel', shortLabel: 'Combined' },
+  { id: 'custom', label: 'Custom Link', shortLabel: 'Custom' },
+];
+
+export const STICKER_SIZES = {
+  '4x6': { id: '4x6', label: '4 × 6 in (Portrait)', widthPx: 1200, heightPx: 1800, widthIn: 4, heightIn: 6 },
+  '6x6': { id: '6x6', label: '6 × 6 in (Square)', widthPx: 1800, heightPx: 1800, widthIn: 6, heightIn: 6 },
+};
+
+export const STICKER_TEMPLATES = [
+  {
+    id: 'royal-gold',
+    name: 'Royal Gold Ribbon',
+    description: 'Signature sweeping metallic gold curves on deep obsidian black.',
+  },
+  {
+    id: 'modern-luxe',
+    name: 'Modern Luxe Frame',
+    description: 'Ornate gold border accents, dual-arc glow, and geometric framing.',
+  },
+];
 
 export const DEFAULT_LINK_CONFIG = {
   googleReview: {
@@ -20,6 +46,11 @@ export const DEFAULT_LINK_CONFIG = {
     key: 'website',
     defaultLabel: 'Visit Website',
     title: 'Website',
+  },
+  custom: {
+    key: 'custom',
+    defaultLabel: 'Open Link',
+    title: 'Custom Link',
   },
 };
 
@@ -88,11 +119,11 @@ export function sanitizeHexColor(raw) {
 
 export function resolveShopLinks(linksObj) {
   if (!linksObj || typeof linksObj !== 'object') return [];
-  const order = ['googleReview', 'whatsapp', 'instagram', 'website'];
+  const order = ['googleReview', 'whatsapp', 'instagram', 'website', 'custom'];
   const resolved = [];
 
   for (const key of order) {
-    if (resolved.length >= 4) break;
+    if (resolved.length >= 5) break;
     const raw = linksObj[key];
     if (!raw) continue;
 
@@ -123,4 +154,26 @@ export function resolveShopLinks(linksObj) {
   }
 
   return resolved;
+}
+
+export function sanitizeFileNamePart(name, fallback = 'Shop') {
+  const cleaned = String(name || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned.slice(0, 48) || fallback;
+}
+
+export function buildStickerFilename(shopName, stickerType, size, format) {
+  const typeMap = {
+    googleReview: 'GoogleReview',
+    instagram: 'Instagram',
+    whatsapp: 'WhatsApp',
+    combined: 'Combined',
+    custom: 'Custom',
+  };
+  const safeShop = sanitizeFileNamePart(shopName, 'BeastX_Shop');
+  const typeLabel = typeMap[stickerType] || 'Sticker';
+  const ext = String(format || 'png').toLowerCase();
+  return `${safeShop}_${typeLabel}_${size}.${ext}`;
 }

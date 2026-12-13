@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null &&
+             request.auth.uid == 'dtDThVxOWjYxaQ2L4v4aZZQ81fj1';
+    }
+
+    // Customer logos: public read for NFC/QR landing pages, admin-only write/delete
+    match /customers/{shopId}/logo/{fileName} {
+      allow read: if true;
+      allow write, delete: if isAdmin();
+    }
+
+    // Customer generated sticker files & other customer-specific assets: admin-only
+    match /customers/{shopId}/{allPaths=**} {
+      allow read, write, delete: if isAdmin();
+    }
+
+    // Deny everything else by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

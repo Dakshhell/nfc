@@ -4,6 +4,8 @@ export default function ConfirmModal({
   open,
   title,
   message,
+  details = [],
+  errorMessages = [],
   confirmLabel = 'Delete',
   loading = false,
   onConfirm,
@@ -33,6 +35,26 @@ export default function ConfirmModal({
         </div>
 
         <p className="mt-3 text-sm text-zinc-400 leading-relaxed">{message}</p>
+
+        {details.length > 0 && (
+          <ul className="mt-3 space-y-1 rounded-xl border border-zinc-800 bg-black/40 p-3 text-xs text-zinc-300">
+            {details.map((item, idx) => (
+              <li key={idx} className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-red-400 shrink-0" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {errorMessages.length > 0 && (
+          <div className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300 space-y-1">
+            <p className="font-semibold text-red-200">Partial deletion issues (safe to retry):</p>
+            {errorMessages.map((err, idx) => (
+              <p key={idx}>• {err}</p>
+            ))}
+          </div>
+        )}
 
         <div className="mt-6 flex items-center justify-end gap-3">
           <button

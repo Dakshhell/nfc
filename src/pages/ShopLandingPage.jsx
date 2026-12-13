@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import {
   ChevronRight,
   Globe,
+  Link2,
   MapPin,
   MessageCircle,
   Star,
@@ -17,6 +18,7 @@ const LINK_ICONS = {
   whatsapp: MessageCircle,
   instagram: InstagramIcon,
   website: Globe,
+  custom: Link2,
 };
 
 export default function ShopLandingPage() {
@@ -97,6 +99,12 @@ export default function ShopLandingPage() {
         <h1 className="mt-5 text-2xl sm:text-[26px] font-bold tracking-tight text-center text-zinc-900">
           {shop.name}
         </h1>
+
+        {shop.ownerName && (
+          <p className="mt-0.5 text-xs font-medium tracking-wide uppercase text-zinc-500 text-center">
+            Owner: {shop.ownerName}
+          </p>
+        )}
 
         {/* Optional Short Tagline */}
         {shop.tagline && (
