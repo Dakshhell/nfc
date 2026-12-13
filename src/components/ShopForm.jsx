@@ -14,7 +14,6 @@ import {
   Save,
   Sparkles,
   Star,
-  Upload,
   X,
 } from 'lucide-react';
 import InstagramIcon from './InstagramIcon';
@@ -52,9 +51,6 @@ function buildInitialState(initialShop) {
     ownerName: initialShop?.ownerName || '',
     contactNumber: initialShop?.contactNumber || '',
     slug: initialShop?.slug || '',
-    logoUrl: initialShop?.logoUrl || '',
-    logoStoragePath: initialShop?.logoStoragePath || '',
-    tagline: initialShop?.tagline || '',
     address: initialShop?.address || '',
     accent: initialShop?.accent || DEFAULT_ACCENT,
     active: initialShop ? Boolean(initialShop.active) : true,
@@ -74,15 +70,11 @@ function buildInitialState(initialShop) {
 export default function ShopForm({ initialShop, onSubmit, onCancel, saving }) {
   const isEditing = Boolean(initialShop?.id);
   const [form, setForm] = useState(() => buildInitialState(initialShop));
-  const [logoFile, setLogoFile] = useState(null);
-  const [logoPreview, setLogoPreview] = useState('');
   const [slugEditedManually, setSlugEditedManually] = useState(isEditing);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setForm(buildInitialState(initialShop));
-    setLogoFile(null);
-    setLogoPreview('');
     setSlugEditedManually(Boolean(initialShop?.id));
     setError('');
   }, [initialShop]);
@@ -128,26 +120,6 @@ export default function ShopForm({ initialShop, onSubmit, onCancel, saving }) {
     });
   }
 
-  function handleLogoFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Please select a valid image file (PNG, JPG, WebP, SVG).');
-      return;
-    }
-    if (file.size > 3 * 1024 * 1024) {
-      setError('Logo image must be under 3 MB.');
-      return;
-    }
-    setError('');
-    setLogoFile(file);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setLogoPreview(reader.result);
-    };
-    reader.readAsDataURL(file);
-  }
-
   async function submitWithMode(openGeneratorAfter = false) {
     setError('');
     if (!form.name.trim()) {
@@ -160,7 +132,7 @@ export default function ShopForm({ initialShop, onSubmit, onCancel, saving }) {
     }
 
     try {
-      await onSubmit(form, { logoFile, openGeneratorAfter });
+      await onSubmit(form, { openGeneratorAfter });
     } catch (err) {
       setError(err?.message || 'Failed to save customer.');
     }
@@ -268,57 +240,6 @@ export default function ShopForm({ initialShop, onSubmit, onCancel, saving }) {
                 className="w-full bg-transparent text-sm text-white placeholder-zinc-500 focus:outline-none"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Shop Logo (Upload or URL)
-            </label>
-            <div className="flex items-center gap-2.5">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-2.5 text-xs font-medium text-[#F5C542] hover:bg-[#D4AF37]/20 transition-colors shrink-0">
-                <Upload className="h-3.5 w-3.5" />
-                Upload
-                <input type="file" accept="image/*" onChange={handleLogoFileChange} className="hidden" />
-              </label>
-              <input
-                type="url"
-                maxLength={1000}
-                value={form.logoUrl}
-                onChange={(e) => {
-                  setLogoFile(null);
-                  setLogoPreview('');
-                  setForm((p) => ({ ...p, logoUrl: e.target.value }));
-                }}
-                placeholder="https://... or upload file"
-                className="w-full rounded-xl border border-zinc-700/80 bg-[#09090B] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#D4AF37] focus:outline-none"
-              />
-            </div>
-            {(logoPreview || form.logoUrl) && (
-              <div className="mt-2 flex items-center gap-2">
-                <img
-                  src={logoPreview || form.logoUrl}
-                  alt="Logo preview"
-                  className="h-10 w-10 rounded-lg object-cover border border-zinc-700"
-                />
-                <span className="text-xs text-zinc-400">
-                  {logoFile ? `Ready to upload: ${logoFile.name}` : 'Current logo'}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Short Tagline
-            </label>
-            <input
-              type="text"
-              maxLength={200}
-              value={form.tagline}
-              onChange={(e) => setForm((p) => ({ ...p, tagline: e.target.value }))}
-              placeholder="e.g., Freshly brewed every morning"
-              className="w-full rounded-xl border border-zinc-700/80 bg-[#09090B] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#D4AF37] focus:outline-none"
-            />
           </div>
 
           <div className="sm:col-span-2">

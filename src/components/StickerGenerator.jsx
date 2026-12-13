@@ -9,7 +9,6 @@ import {
   Palette,
   QrCode,
   Sparkles,
-  Upload,
 } from 'lucide-react';
 import StickerSvg from './sticker/StickerSvg';
 import {
@@ -68,7 +67,6 @@ export default function StickerGenerator({
 
   const [shopName, setShopName] = useState(selectedShop?.name || 'Our Shop Name');
   const [ownerName, setOwnerName] = useState(selectedShop?.ownerName || '');
-  const [logoUrl, setLogoUrl] = useState(selectedShop?.logoUrl || '');
   const [slug, setSlug] = useState(selectedShop?.slug || 'our-shop');
 
   const [googleReviewUrl, setGoogleReviewUrl] = useState(
@@ -105,7 +103,6 @@ export default function StickerGenerator({
     if (!selectedShop) return;
     setShopName(selectedShop.name || 'Our Shop Name');
     setOwnerName(selectedShop.ownerName || '');
-    setLogoUrl(selectedShop.logoUrl || '');
     setSlug(selectedShop.slug || 'our-shop');
     setGoogleReviewUrl(extractLinkUrl(selectedShop.links?.googleReview));
     setInstagramUrl(extractLinkUrl(selectedShop.links?.instagram));
@@ -161,20 +158,6 @@ export default function StickerGenerator({
 
   const isTargetValid = Boolean(targetUrl);
   const sizeSpec = STICKER_SIZES[sizeId] || STICKER_SIZES['4x6'];
-
-  function handleLocalLogoUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      onNotify?.('Please choose a valid image file.', 'error');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setLogoUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
-  }
 
   async function handleDownload(format) {
     if (!isTargetValid) {
@@ -364,24 +347,6 @@ export default function StickerGenerator({
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-xl border border-zinc-800 bg-[#09090B] px-3 py-2 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">Shop Logo (Upload or URL)</label>
-              <div className="flex items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-2 text-xs font-medium text-[#F5C542] hover:bg-[#D4AF37]/20 shrink-0">
-                  <Upload className="h-3.5 w-3.5" />
-                  Upload
-                  <input type="file" accept="image/*" onChange={handleLocalLogoUpload} className="hidden" />
-                </label>
-                <input
-                  type="text"
-                  value={logoUrl}
-                  onChange={(e) => setLogoUrl(e.target.value)}
-                  placeholder="https://... or leave blank for shop icon"
                   className="w-full rounded-xl border border-zinc-800 bg-[#09090B] px-3 py-2 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
                 />
               </div>
@@ -614,7 +579,6 @@ export default function StickerGenerator({
                   templateId={templateId}
                   shopName={shopName}
                   ownerName={ownerName}
-                  logoUrl={logoUrl}
                   targetUrl={targetUrl}
                   combinedChannels={combinedChannels}
                   customHeading={customHeading}

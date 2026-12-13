@@ -30,7 +30,6 @@ import {
   getAllShops,
   toggleShopActive,
   updateShop,
-  uploadCustomerLogo,
 } from '../services/shopService';
 import ShopForm from '../components/ShopForm';
 import StickerGenerator from '../components/StickerGenerator';
@@ -192,18 +191,10 @@ export default function AdminDashboard() {
     }
   }
 
-  async function handleCreateShop(form, { logoFile, openGeneratorAfter } = {}) {
+  async function handleCreateShop(form, { openGeneratorAfter } = {}) {
     setSavingShop(true);
     try {
       const newShopId = await createShop(form);
-      if (logoFile) {
-        try {
-          const { logoUrl, logoStoragePath } = await uploadCustomerLogo(newShopId, logoFile);
-          await updateShop(newShopId, { ...form, logoUrl, logoStoragePath });
-        } catch {
-          showToast('Customer saved, but logo upload to Storage failed. You can paste a logo URL.', 'error');
-        }
-      }
       await loadDashboardData();
       if (openGeneratorAfter) {
         setGeneratorShopId(newShopId);
@@ -218,26 +209,17 @@ export default function AdminDashboard() {
     }
   }
 
-  async function handleUpdateShop(form, { logoFile, openGeneratorAfter } = {}) {
+  async function handleUpdateShop(form, { openGeneratorAfter } = {}) {
     if (!editingShop?.id) return;
     setSavingShop(true);
     try {
-      let nextForm = { ...form };
-      if (logoFile) {
-        try {
-          const { logoUrl, logoStoragePath } = await uploadCustomerLogo(editingShop.id, logoFile);
-          nextForm = { ...nextForm, logoUrl, logoStoragePath };
-        } catch {
-          showToast('Logo upload to Storage failed; keeping previous logo.', 'error');
-        }
-      }
-      await updateShop(editingShop.id, nextForm);
+      await updateShop(editingShop.id, form);
       const updatedId = editingShop.id;
       await loadDashboardData();
       setEditingShop(null);
       if (openGeneratorAfter) {
         setGeneratorShopId(updatedId);
-        setGeneratorType(nextForm.selectedStickerTypes?.[0] || '');
+        setGeneratorType(form.selectedStickerTypes?.[0] || '');
         setActiveTab('generator');
       } else {
         setActiveTab('customers');
